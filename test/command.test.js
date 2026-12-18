@@ -143,9 +143,10 @@ test('/compress настроить печатает подсказку о сох
   const result = await executeKompressiya(identityCtx(), invocation('настроить dedup off'), mockEngine(), 'v')
   assert.equal(result.kind, 'success')
   assert.ok(result.text.includes('cordis.patch.yml'))
-  assert.ok(result.text.includes('- id: kompressiya-chata'))
-  assert.ok(result.text.includes('dedup: off'))
-  assert.ok(result.text.includes('заменяет config целиком'))
+  assert.ok(result.text.includes('dedup = off'))
+  assert.ok(result.text.includes('пяти штатных пресетов'))
+  assert.ok(result.text.includes('config'))
+  assert.ok(result.text.includes('пассивный host-экземпляр'))
 })
 
 test('/compress корректно разворачивает busy-обёртку rc.4 и различает причины', async () => {
