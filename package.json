@@ -1,17 +1,88 @@
 {
   "name": "dsh-kompressiya-chata",
-  "version": "0.5.0",
+  "version": "1.0.0",
+  "description": "«Компрессия чата» для DeepSeek Harness — детерминированное сжатие контекста без вызова ИИ, команда /compress и пункты меню чата.",
   "type": "module",
-  "main": "index.js",
-  "files": ["index.js", "cordis.patch.yml", "README.md", "locale"],
-  "description": "Плагин «Компрессия чата» для DeepSeek Harness — локальные слэш-команды сжатия текста",
-  "keywords": ["dsh", "dsh-plugin", "deepseek", "компрессия", "чат", "команды"],
+  "main": "lib/index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./config": "./lib/config.js",
+    "./summarizer": "./lib/summarizer.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "compaction",
+    "context-pruning",
+    "компрессия",
+    "чат"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GorlovSergei/dsh-kompressiya-chata.git"
+  },
+  "engines": {
+    "node": ">=24.22.3",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-agent": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-brand": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-commands": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-compaction": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-compaction-basic": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-compaction-tool-result-pruner": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-session": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-session-projection": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/dsh-token-meter": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-compaction": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-compaction-basic": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "3.20.1"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
     }
-  },
-  "engines": {
-    "node": ">=22.19.0"
   }
 }

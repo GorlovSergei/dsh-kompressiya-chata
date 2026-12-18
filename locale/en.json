@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Chat Compression",
-    "description": "Local chat text compression without external APIs. Removes repeats and filler words while preserving meaning."
-  }
-}
