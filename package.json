@@ -1,6 +1,6 @@
 {
   "name": "dsh-kompressiya-chata",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "main": "index.js",
   "files": ["index.js", "cordis.patch.yml", "README.md"],
@@ -13,5 +13,8 @@
   },
   "engines": {
     "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-tools": "*"
   }
 }

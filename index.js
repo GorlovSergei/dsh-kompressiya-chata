@@ -4,6 +4,8 @@
  * Названия на русском языке.
  */
 
+import { defineTool } from '@deepseek-ai/dsh-tools'
+
 export const name = 'компрессия-чата'
 
 export const inject = ['tools']
@@ -16,25 +18,28 @@ export function apply(ctx) {
     return
   }
 
-  ctx.tools.register({
+  ctx.tools.register(defineTool({
     name: 'максимальная_компрессия',
     description: 'Выполняет локальную компрессию текста чата. Удаляет лишние пробелы, повторяющиеся строки, распространённые вводные слова и фразы-паразиты. Сохраняет смысл и ключевые факты. Работает полностью локально, без внешних запросов.',
     parameters: {
-      type: 'object',
-      properties: {
-        text: {
-          type: 'string',
-          description: 'Исходный текст чата или диалога для локальной компрессии'
-        },
-        уровень: {
-          type: 'string',
-          description: 'Уровень сжатия: максимальный, средний или мягкий (по умолчанию максимальный)',
-          enum: ['максимальный', 'средний', 'мягкий']
-        }
+      text: {
+        type: 'string',
+        required: true,
+        description: 'Исходный текст чата или диалога для локальной компрессии'
       },
-      required: ['text']
+      уровень: {
+        type: 'string',
+        description: 'Уровень сжатия: максимальный, средний или мягкий (по умолчанию максимальный)'
+      }
     },
-    handler: async ({ text, уровень }) => {
+    output: {
+      schema: { type: 'string' },
+      render: (_args, value) => [{ type: 'text', text: value }]
+    },
+    async execute(args) {
+      const text = args.text
+      const уровень = args.уровень
+
       if (!text || typeof text !== 'string') {
         return 'Ошибка: необходимо передать текст'
       }
@@ -101,5 +106,5 @@ export function apply(ctx) {
 
       return result
     }
-  })
+  }))
 }
