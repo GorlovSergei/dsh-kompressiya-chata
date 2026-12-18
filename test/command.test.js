@@ -10,7 +10,7 @@ function mockEngine() {
       language: 'ru', tokenEstimate: 'cjk', protectedTools: [], roundInterval: 50,
       notice: true, onModelSwitch: 'notice', modelSwitchMinTokens: 32768,
     },
-    config: Object.freeze({ thresholdRatio: 0.8, retainRatio: 0.16 }),
+    config: Object.freeze({ thresholdRatio: 0.8, retainRatio: 0.16, auto: true }),
     dcpStats: { compactions: 2, shadowedTokens: 1234, lastAt: null },
     pluginPath: '/x/dsh-kompressiya-chata/lib/index.js',
     sessionStatsOverview: () => [],
@@ -147,6 +147,19 @@ test('/compress настроить печатает подсказку о сох
   assert.ok(result.text.includes('пяти штатных пресетов'))
   assert.ok(result.text.includes('config'))
   assert.ok(result.text.includes('пассивный host-экземпляр'))
+})
+
+test('пассивный host-экземпляр явно показан в состоянии и предупреждает о настройке', async () => {
+  const passive = mockEngine()
+  passive.config = Object.freeze({ thresholdRatio: 0.7, retainRatio: 0.16, auto: false })
+  passive.dcp.roundInterval = 0
+  passive.dcp.onModelSwitch = 'off'
+  const status = await executeKompressiya(identityCtx(), invocation('состояние'), passive, 'v')
+  assert.ok(status.text.includes('Режим: пассивный (auto=false'))
+  assert.ok(status.text.includes('auto=false'))
+  assert.ok(status.text.includes('ручная /compress работает'))
+  const set = await executeKompressiya(identityCtx(), invocation('настроить roundInterval 50'), passive, 'v')
+  assert.ok(set.text.includes('Внимание: это пассивный host-экземпляр'))
 })
 
 test('/compress корректно разворачивает busy-обёртку rc.4 и различает причины', async () => {

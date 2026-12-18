@@ -29,7 +29,14 @@ window.__ModuleLoader__.load({
       'toast.notFound': 'Команда /compress недоступна на сервере. Проверьте, что плагин «Компрессия чата» включён.',
       'toast.error': 'Команда /compress завершилась с ошибкой',
       'toast.compactDone': 'Сжатие чата завершено. Результат — в ленте чата.',
+      'toast.compactDoneTarget': 'Сжатие чата «{title}» завершено. Результат — в ленте этого чата.',
+      'toast.nothingTarget': 'Чат «{title}»: подходящей для сжатия истории нет.',
+      'toast.resultTarget': 'Готово. Результат — в ленте чата «{title}».',
     }
+    // Плагин только русскоязычный: те же русские строки отдаются для всех
+    // базовых локалей DSH, чтобы при переключённом языке меню не показывало
+    // сырые ключи `menu.*`.
+    const DICTS = Object.fromEntries(['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt'].map((id) => [id, RU]))
 
     const ICONS = {
       'kompressiya-chata.compress': [
@@ -71,7 +78,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'contextMenus', 'remote', 'remote.commands'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, { ru: RU }), 'Компрессия чата: словарь')
+        ctx.effect(() => ctx.locale.register(NS, DICTS), 'Компрессия чата: словарь')
         const t = ctx.locale.bind(NS)
 
         ctx.slots.inject('contextMenu.icon', function* () {
@@ -84,6 +91,12 @@ window.__ModuleLoader__.load({
         const notifyError = (text) => {
           ctx.contextMenus.notify(text, false)
         }
+        const shortTitle = (value) => {
+          const title = String(value ?? '').trim()
+          if (title.length === 0) return ''
+          return title.length > 60 ? `${title.slice(0, 59)}…` : title
+        }
+        const withTitle = (template, title) => template.replace('{title}', shortTitle(title))
 
         /**
          * Выполнить серверную команду для указанного сеанса.
@@ -116,34 +129,53 @@ window.__ModuleLoader__.load({
             notifyError(`${t('toast.error')}: ${outcome.text ?? ''}`.trim())
             return false
           }
-          if (options.confirm) ctx.contextMenus.notify(t('toast.compactDone'), true)
+          const compact = options.kind === 'compact'
+          const actuallyCompacted = compact && outcome?.sourceEventSeq !== undefined
+          const targetTitle = shortTitle(options.title)
+          if (compact) {
+            if (actuallyCompacted) {
+              ctx.contextMenus.notify(targetTitle ? withTitle(t('toast.compactDoneTarget'), options.title) : t('toast.compactDone'), true)
+            } else if (targetTitle) {
+              // Сжатия не было (история слишком мала): не показываем ложный
+              // «успех», но для меню другого сеанса сообщаем, где смотреть ответ.
+              ctx.contextMenus.notify(withTitle(t('toast.nothingTarget'), options.title), true)
+            }
+          } else if (targetTitle) {
+            // «Состояние»/«Справка» из строки другого сеанса пишут результат
+            // в его ленту — сообщаем пользователю, где его искать.
+            ctx.contextMenus.notify(withTitle(t('toast.resultTarget'), options.title), true)
+          }
           return true
         }
 
-        /** Три русские команды для меню одного сеанса. */
-        const actions = (sessionId) => [
+        /**
+         * Три русские команды для меню одного сеанса.
+         * @param {string} sessionId
+         * @param {string|undefined} displayTitle — задан для target `session`;
+         *   для `sessionHeader` это текущий чат, название не нужно.
+         */
+        const actions = (sessionId, displayTitle) => [
           {
             id: 'compress',
             label: t('menu.compress'),
             icon: { key: 'kompressiya-chata.compress' },
             separatorBefore: true,
             failureLabel: t('toast.failed'),
-            run: () => runCommand(sessionId, '/compress', { confirm: true }),
+            run: () => runCommand(sessionId, '/compress', { kind: 'compact', title: displayTitle }),
           },
           {
             id: 'status',
             label: t('menu.status'),
             icon: { key: 'kompressiya-chata.status' },
             failureLabel: t('toast.failed'),
-            run: () => runCommand(sessionId, '/compress состояние'),
+            run: () => runCommand(sessionId, '/compress состояние', { kind: 'status', title: displayTitle }),
           },
           {
             id: 'help',
             label: t('menu.help'),
             icon: { key: 'kompressiya-chata.help' },
-            separatorBefore: true,
             failureLabel: t('toast.failed'),
-            run: () => runCommand(sessionId, '/compress справка'),
+            run: () => runCommand(sessionId, '/compress справка', { kind: 'help', title: displayTitle }),
           },
         ]
 
@@ -162,7 +194,7 @@ window.__ModuleLoader__.load({
           target: 'session',
           order: 500,
           observe: () => [ctx.locale],
-          resolve: ({ sessionId }) => actions(sessionId),
+          resolve: ({ sessionId, displayTitle }) => actions(sessionId, displayTitle),
         }), 'Компрессия чата: контекстное меню сеанса')
       },
     }

@@ -27,6 +27,7 @@ function setup(responder) {
   const toasts = []
   const icons = []
   const disposers = []
+  let dictionaries = {}
   let dict = {}
   const ctx = {
     effect(factory, _label) {
@@ -35,7 +36,7 @@ function setup(responder) {
       return dispose
     },
     locale: {
-      register(ns, dictionaries) { dict = dictionaries.ru; return () => {} },
+      register(ns, registered) { dictionaries = registered; dict = registered.ru; return () => {} },
       bind() { return (key) => dict[key] ?? key },
     },
     slots: {
@@ -61,7 +62,7 @@ function setup(responder) {
     },
   }
   plugin.apply(ctx)
-  return { plugin, contributions, remoteCalls, toasts, icons, ctx }
+  return { plugin, contributions, remoteCalls, toasts, icons, ctx, dictionaries }
 }
 
 test('клиентский модуль загружается под именем пакета и объявляет нужные сервисы', () => {
@@ -69,6 +70,12 @@ test('клиентский модуль загружается под имене
   const plugin = loaded.factory(() => fakeReact())
   for (const service of ['slots', 'locale', 'contextMenus', 'remote', 'remote.commands']) {
     assert.ok(plugin.inject.includes(service), `нет сервиса ${service}`)
+  }
+  const { dictionaries } = setup(() => ({ ok: true, value: undefined }))
+  assert.deepEqual(Object.keys(dictionaries).sort(), ['de', 'en', 'es', 'fr', 'ja', 'pt', 'ru', 'zh'])
+  for (const dictionary of Object.values(dictionaries)) {
+    assert.equal(dictionary['menu.compress'], 'Сжать чат')
+    assert.equal(dictionary['menu.status'], 'Состояние компрессии')
   }
 })
 
@@ -85,6 +92,9 @@ test('пункты меню зарегистрированы и в «Други�
     assert.deepEqual(actions.map((a) => a.label), ['Сжать чат', 'Состояние компрессии', 'Справка по компрессии'])
     assert.deepEqual(actions.map((a) => a.id), ['compress', 'status', 'help'])
     assert.ok(actions.every((a) => typeof a.run === 'function'))
+    assert.equal(actions[0].separatorBefore, true, 'один разделитель перед блоком команд')
+    assert.equal(actions[1].separatorBefore, undefined)
+    assert.equal(actions[2].separatorBefore, undefined, 'справка не отрывается от двух других команд')
   }
   assert.equal(icons.length, 3)
   assert.deepEqual(icons.map((i) => i.definition.key).sort(), [
@@ -100,7 +110,10 @@ test('пункты меню зарегистрированы и в «Други�
 test('пункты меню вызывают русские подкоманды /compress', async () => {
   const { contributions, remoteCalls, toasts } = setup((_id, line) => ({
     ok: true,
-    value: { commandId: 'cmd-1', result: { kind: 'success', text: `выполнено: ${line}` } },
+    value: {
+      commandId: 'cmd-1',
+      result: { kind: 'success', text: `выполнено: ${line}`, ...(line === '/compress' ? { sourceEventSeq: 42 } : {}) },
+    },
   }))
   const header = contributions.find((c) => c.target === 'sessionHeader')
   const [compact, status, help] = header.resolve({ sessionId: 's1' }, new AbortController().signal)
@@ -117,6 +130,46 @@ test('пункты меню вызывают русские подкоманды
   const [sessionCompact] = sessionMenu.resolve({ sessionId: 's2', displayTitle: 'Другой чат' }, new AbortController().signal)
   await sessionCompact.run()
   assert.equal(remoteCalls.at(-1).sessionId, 's2')
+  assert.ok(toasts.at(-1).text.includes('Другой чат'))
+  assert.ok(toasts.at(-1).text.includes('Сжатие чата «Другой чат» завершено'))
+})
+
+test('тост сжатия не врёт при отсутствии истории; действия чужого сеанса называют адрес результата', async () => {
+  const { contributions, toasts } = setup((_id, line) => ({
+    ok: true,
+    value: {
+      commandId: 'c',
+      result: {
+        kind: 'success',
+        text: line === '/compress'
+          ? 'Подходящей для сжатия истории пока нет: разговор слишком короткий или нет безопасного участка.'
+          : 'выполнено',
+      },
+    },
+  }))
+  const header = contributions.find((c) => c.target === 'sessionHeader')
+  const [headerCompact, headerStatus, headerHelp] = header.resolve({ sessionId: 's1' }, new AbortController().signal)
+  await headerCompact.run()
+  assert.equal(toasts.length, 0, 'если сжатия не было, зелёного тоста «завершено» нет')
+  await headerStatus.run()
+  await headerHelp.run()
+  assert.equal(toasts.length, 0, 'в текущем чате результат уже виден строкой команды')
+
+  const sessionMenu = contributions.find((c) => c.target === 'session')
+  const [foreignCompact, foreignStatus, foreignHelp] = sessionMenu.resolve(
+    { sessionId: 's2', displayTitle: 'Другой чат' },
+    new AbortController().signal,
+  )
+  await foreignStatus.run()
+  assert.equal(toasts.at(-1).success, true)
+  assert.ok(toasts.at(-1).text.includes('Другой чат'))
+  assert.ok(toasts.at(-1).text.includes('Результат'))
+  await foreignHelp.run()
+  assert.ok(toasts.at(-1).text.includes('Другой чат'))
+  await foreignCompact.run()
+  assert.equal(toasts.at(-1).success, true)
+  assert.ok(toasts.at(-1).text.includes('Другой чат'))
+  assert.ok(toasts.at(-1).text.includes('подходящей для сжатия истории нет'))
 })
 
 test('неизвестная команда, ошибка команды и сбой транспорта показывают русские уведомления', async () => {
