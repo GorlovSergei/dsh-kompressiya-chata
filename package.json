@@ -1,9 +1,9 @@
 {
   "name": "dsh-kompressiya-chata",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "main": "index.js",
-  "files": ["index.js", "cordis.patch.yml", "README.md"],
+  "files": ["index.js", "cordis.patch.yml", "README.md", "locale"],
   "description": "Плагин «Компрессия чата» для DeepSeek Harness — локальное сжатие диалога без внешних API",
   "keywords": ["dsh", "dsh-plugin", "deepseek", "компрессия", "чат", "локально"],
   "dsh": {
