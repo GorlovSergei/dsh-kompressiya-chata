@@ -250,6 +250,8 @@ test('внедрённый контекст и skill-invocation не стано�
     { id: 'c', role: 'user', content: [{ type: 'text', text: '<system-reminder> skill catalog body' }], source: { kind: 'skill-catalog', form: 'catalog' } },
     { id: 'i', role: 'user', content: [{ type: 'text', text: '<system-reminder> AGENTS.md instructions body' }], source: { kind: 'agent-instructions', form: 'instructions' } },
     { id: 'k', role: 'user', content: [{ type: 'text', text: 'ОГРОМНЫЕ ИНСТРУКЦИИ НАВЫКА' }], source: { kind: 'skill-invocation', name: 'x', form: 'instructions' } },
+    { id: 'p', role: 'user', content: [{ type: 'text', text: '<system-reminder> This session has a fresh persistent PTC environment...' }], source: { kind: 'ptc-mode' } },
+    { id: 'r', role: 'user', content: [{ type: 'text', text: '<system-reminder> произвольный внедрённый reminder' }], source: { kind: 'other-injection' } },
     user('исправь тему'),
   ]
   const facts = extractFacts(messages)
